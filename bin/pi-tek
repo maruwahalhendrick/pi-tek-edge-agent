@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Plug-and-play offline PC Technician runner: pi + auto-tuned llama-server (0 MB idle RAM).
+# Connects to running pi-tek-proxy on :18082 if active, or boots a self-cleaning llama-server.
+
+AGENT_DIR="${PI_TEK_AGENT_DIR:-${HOME}/.pi/agent-tek}"
+SYS_FILE="${AGENT_DIR}/system.md"
+MODEL_PATH="${PI_TEK_MODEL:-${HOME}/models/pi-tek/LFM3-1.7B-Q4_K_M.gguf}"
+LLAMA_SERVER="${PI_TEK_LLAMA_SERVER:-$(command -v llama-server || echo "${HOME}/.local/bin/llama-server")}"
+PI_BIN="${PI_TEK_PI_BIN:-$(command -v pi || echo "${HOME}/.local/bin/pi")}"
+
+PORT="${PI_TEK_PORT:-18082}"
+CTX="${PI_TEK_CTX:-8192}"
+THINK_MODE="${PI_TEK_THINK:-0}"
+MODEL_ALIAS="${PI_TEK_MODEL_ID:-lfm3-1.7b-tek}"
+LOG_FILE="/tmp/pi-tek-llama-${PORT}.log"
+
+# Auto-detect 1 logical CPU per physical core to prevent SMT/HT prefill regression on AVX1 CPUs
+detect_phys_cpus() {
+    python3 - <<'PY'
+import glob, os
+seen = set(); cpus = []
+for d in sorted(glob.glob("/sys/devices/system/cpu/cpu[0-9]*"), key=lambda p: int(os.path.basename(p)[3:])):
+    cid = int(os.path.basename(d)[3:])
+    try:
+        key = (open(d+"/topology/physical_package_id").read().strip(), open(d+"/topology/core_id").read().strip())
+    except Exception:
+        key = ("0", str(cid))
+    if key not in seen:
+        seen.add(key); cpus.append(cid)
+if not cpus:
+    cpus = list(range(max(1, (os.cpu_count() or 2) // 2)))
+env_t = os.environ.get("PI_TEK_THREADS")
+cpus = cpus[:int(env_t)] if (env_t and env_t.isdigit()) else cpus[:8]
+mask = 0
+for c in cpus:
+    if c < 64: mask |= (1 << c)
+print(f"{len(cpus)} {','.join(map(str, cpus))} {hex(mask)}")
+PY
+}
+
+is_up() {
+    curl -sf --noproxy '*' --max-time 1 "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1
+}
+
+if [ ! -f "$SYS_FILE" ]; then
+    echo "ERROR: System prompt not found at $SYS_FILE. Run ./install.sh first." >&2
+    exit 1
+fi
+
+MEM_AVAIL_MB="$(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 2048)"
+if [ "${MEM_AVAIL_MB:-2048}" -lt 500 ]; then
+    echo "ERROR: Available RAM too low (${MEM_AVAIL_MB} MiB). Close heavy apps first." >&2
+    exit 1
+fi
+
+SERVER_PID=""
+cleanup() {
+    if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+        kill "$SERVER_PID" 2>/dev/null || true
+        wait "$SERVER_PID" 2>/dev/null || true
+    fi
+}
+trap cleanup EXIT INT TERM
+
+if ! is_up; then
+    if [ ! -f "$MODEL_PATH" ]; then
+        echo "ERROR: GGUF model not found: $MODEL_PATH" >&2
+        echo "Hint: run ./install.sh --download-model or set PI_TEK_MODEL=/path/to/model.gguf" >&2
+        exit 1
+    fi
+    if [ ! -x "$LLAMA_SERVER" ]; then
+        echo "ERROR: llama-server not found at $LLAMA_SERVER. Run ./install.sh to install it." >&2
+        exit 1
+    fi
+
+    read -r N_THREADS CPU_LIST CPU_MASK < <(detect_phys_cpus)
+    EXTRA_ARGS=()
+    if [ "$THINK_MODE" != "0" ] && [ -n "$THINK_MODE" ]; then
+        BUDGET="256"
+        [[ "$THINK_MODE" =~ ^[0-9]+$ ]] && [ "$THINK_MODE" -gt 1 ] && BUDGET="$THINK_MODE"
+        EXTRA_ARGS+=(-rea on --reasoning-budget "$BUDGET")
+    else
+        EXTRA_ARGS+=(-rea off --reasoning-budget 0 --no-reasoning-preserve)
+    fi
+
+    echo "[pi-tek] Starting $(basename "$MODEL_PATH") (phys_cpus=${CPU_LIST}, -t ${N_THREADS}, -c ${CTX}, q8_0 KV, :${PORT})..." >&2
+    TASKSET_CMD=()
+    command -v taskset >/dev/null 2>&1 && TASKSET_CMD=(taskset -c "$CPU_LIST")
+
+    OMP_NUM_THREADS="$N_THREADS" "${TASKSET_CMD[@]}" "$LLAMA_SERVER" \
+        -m "$MODEL_PATH" \
+        "${EXTRA_ARGS[@]}" \
+        --alias "$MODEL_ALIAS" \
+        -t "$N_THREADS" --threads-batch "$N_THREADS" \
+        --cpu-mask "$CPU_MASK" --cpu-strict 1 \
+        -c "$CTX" -fa on -ctk q8_0 -ctv q8_0 -cram 256 \
+        -b 512 -ub 256 -np 1 --jinja \
+        --temp 0.1 --top-k 50 --repeat-penalty 1.1 \
+        --host 127.0.0.1 --port "$PORT" \
+        >"$LOG_FILE" 2>&1 &
+    SERVER_PID=$!
+
+    READY=0
+    for _ in $(seq 1 160); do
+        if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+            echo "ERROR: llama-server crashed on startup. Log:" >&2
+            tail -n 20 "$LOG_FILE" >&2 || true
+            exit 1
+        fi
+        if is_up; then
+            READY=1; break
+        fi
+        sleep 0.25
+    done
+    [ "$READY" -eq 1 ] || { echo "ERROR: llama-server startup timeout. See $LOG_FILE" >&2; exit 1; }
+    echo "[pi-tek] Ready! Available RAM: $(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo) MiB." >&2
+else
+    echo "[pi-tek] Connected to active server/proxy on 127.0.0.1:${PORT}." >&2
+fi
+
+if [ ! -x "$PI_BIN" ]; then
+    echo "NOTE: 'pi' CLI agent is not installed yet (npm i -g @earendil-works/pi-coding-agent)." >&2
+    echo "Your OpenAI-compatible local endpoint is live at: http://127.0.0.1:${PORT}/v1" >&2
+    exit 0
+fi
+
+SYS_PROMPT="$(cat "$SYS_FILE")"
+"$PI_BIN" \
+    --agent-dir "$AGENT_DIR" \
+    --no-extensions \
+    -e "${AGENT_DIR}/extensions/pi-tek-guard/index.ts" \
+    --no-mcp --no-skills --no-prompt-templates --no-themes --no-context-files \
+    --thinking off --tools bash \
+    --system-prompt "$SYS_PROMPT" \
+    "$@"

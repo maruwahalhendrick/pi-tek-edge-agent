@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Deterministic COGS/HPP, ROI, and safe arithmetic calculator for compact offline LLMs."""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import operator
+import sys
+from typing import Dict, List, Tuple
+
+_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+_UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+_FUNCS = {"round": round, "min": min, "max": max, "abs": abs, "int": int, "float": float}
+
+
+def _safe_eval_node(node: ast.AST):
+    if isinstance(node, ast.Expression):
+        return _safe_eval_node(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return node.value
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
+        return _UNARY_OPS[type(node.op)](_safe_eval_node(node.operand))
+    if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
+        left = _safe_eval_node(node.left)
+        right = _safe_eval_node(node.right)
+        if isinstance(node.op, ast.Pow) and abs(right) > 100:
+            raise ValueError("Exponent too large")
+        return _BIN_OPS[type(node.op)](left, right)
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _FUNCS:
+        if node.keywords:
+            raise ValueError("Keyword args not supported")
+        args = [_safe_eval_node(a) for a in node.args]
+        return _FUNCS[node.func.id](*args)
+    raise ValueError(f"Unsupported expression element: {type(node).__name__}")
+
+
+def _parse_items(raw_items) -> List[Tuple[str, float]]:
+    if isinstance(raw_items, list):
+        raw = ",".join(str(x).strip().strip(",") for x in raw_items)
+    else:
+        raw = str(raw_items)
+    items: List[Tuple[str, float]] = []
+    for part in raw.split(","):
+        p = part.strip().strip('"').strip("'").strip()
+        if not p:
+            continue
+        if ":" in p:
+            name, val_s = p.rsplit(":", 1)
+            val = float(val_s.replace("_", "").replace(".", "").strip() if val_s.count(".") > 1 else val_s.replace("_", "").strip())
+            items.append((name.strip(), val))
+        else:
+            val = float(p.replace("_", "").strip())
+            items.append((f"item_{len(items)+1}", val))
+    if not items:
+        raise ValueError("No valid items provided")
+    return items
+
+
+def cmd_hpp(args) -> int:
+    if args.items:
+        items = _parse_items(args.items)
+        total_hpp = round(sum(v for _, v in items), 2)
+    elif args.hpp is not None:
+        total_hpp = round(float(args.hpp), 2)
+        items = [("total_hpp", total_hpp)]
+    else:
+        raise ValueError("Provide --items or --hpp")
+    harga = float(args.harga)
+    if harga <= 0:
+        raise ValueError("--harga must be > 0")
+    profit = round(harga - total_hpp, 2)
+    gross_margin_pct = round((profit / harga) * 100, 2)
+    markup_pct = round((profit / total_hpp) * 100, 2) if total_hpp > 0 else None
+
+    out: Dict[str, object] = {
+        "mode": "hpp",
+        "items": [{"name": n, "cost": c} for n, c in items],
+        "total_hpp": total_hpp,
+        "harga_jual": harga,
+        "profit_per_unit": profit,
+        "gross_margin_pct": gross_margin_pct,
+        "markup_pct": markup_pct,
+    }
+    if args.fixed_cost is not None:
+        fc = float(args.fixed_cost)
+        out["fixed_cost"] = fc
+        out["bep_units"] = round(fc / profit, 2) if profit > 0 else None
+        out["bep_omzet"] = round((fc / profit) * harga, 2) if profit > 0 else None
+    if args.target_margin is not None:
+        tm = float(args.target_margin)
+        if 0 < tm < 100:
+            out["target_margin_pct"] = tm
+            out["recommended_price"] = round(total_hpp / (1.0 - tm / 100.0), 2)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_roi(args) -> int:
+    modal = float(args.modal)
+    omzet = float(args.omzet)
+    biaya = float(args.biaya)
+    bulan = float(args.bulan)
+    net_profit = round(omzet - biaya, 2)
+    roi_pct = round((net_profit / modal) * 100, 2) if modal > 0 else None
+    monthly_profit = round(net_profit / bulan, 2) if bulan > 0 else net_profit
+    payback_months = round(modal / monthly_profit, 2) if monthly_profit > 0 else None
+    out = {
+        "mode": "roi",
+        "modal": modal,
+        "omzet": omzet,
+        "biaya_operasional": biaya,
+        "bulan": bulan,
+        "net_profit": net_profit,
+        "roi_pct": roi_pct,
+        "profit_per_bulan": monthly_profit,
+        "payback_months": payback_months,
+    }
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_eval(args) -> int:
+    expr = args.expression.strip()
+    tree = ast.parse(expr, mode="eval")
+    result = _safe_eval_node(tree)
+    print(json.dumps({"mode": "eval", "expression": expr, "result": result}, ensure_ascii=False))
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Deterministic HPP/ROI/Math calculator")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_hpp = sub.add_parser("hpp", help="Calculate COGS/HPP, gross margin %, markup %, and BEP")
+    p_hpp.add_argument("--items", nargs="+", default=None, help='Comma or space-separated "name:cost,..."')
+    p_hpp.add_argument("--hpp", type=float, default=None, help="Direct total HPP if itemized breakdown omitted")
+    p_hpp.add_argument("--harga", required=True, type=float, help="Selling price")
+    p_hpp.add_argument("--fixed-cost", type=float, default=None, help="Monthly fixed cost for BEP")
+    p_hpp.add_argument("--target-margin", type=float, default=None, help="Target gross margin %%")
+    p_hpp.set_defaults(func=cmd_hpp)
+
+    p_roi = sub.add_parser("roi", help="Calculate Net Profit, ROI %%, and payback months")
+    p_roi.add_argument("--modal", required=True, type=float)
+    p_roi.add_argument("--omzet", required=True, type=float)
+    p_roi.add_argument("--biaya", required=True, type=float)
+    p_roi.add_argument("--bulan", type=float, default=1.0)
+    p_roi.set_defaults(func=cmd_roi)
+
+    p_eval = sub.add_parser("eval", help="Safe Python math evaluator")
+    p_eval.add_argument("expression", help='Math expression, e.g. "(15000 / 32000) * 100"')
+    p_eval.set_defaults(func=cmd_eval)
+
+    args = ap.parse_args()
+    try:
+        return args.func(args)
+    except Exception as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Compact disk usage summary for offline edge agents (skips cloud mounts & blocks full '/').
+
+TARGET="$HOME"
+TOP_N=15
+MODE="dirs"
+DEPTH=2
+EXCLUDE_MOUNTS="${PI_TEK_EXCLUDE_MOUNTS:-gdrive,onedrive,dropbox}"
+
+usage() {
+    echo "Usage: disk-top [-n TOP] [-d DEPTH] [--files] [DIR]" >&2
+    exit 1
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -n|--top|-l|--limit) TOP_N="${2:-15}"; shift 2 ;;
+        -d|--depth|--max-depth) DEPTH="${2:-2}"; shift 2 ;;
+        --files|-f) MODE="files"; shift ;;
+        -h|--help) usage ;;
+        -*) shift ;;
+        *) TARGET="$1"; shift ;;
+    esac
+done
+
+REAL_TARGET="$(realpath -m "$TARGET")"
+if [ "$REAL_TARGET" = "/" ]; then
+    echo "BLOCKED: disk-top does not scan '/' directly. Pass a scoped folder such as ~ or ~/Downloads." >&2
+    exit 2
+fi
+
+IFS=',' read -ra MOUNTS <<< "$EXCLUDE_MOUNTS"
+DU_EXCLUDES=()
+for m in "${MOUNTS[@]}"; do
+    m="${m// /}"
+    [ -z "$m" ] && continue
+    case "$REAL_TARGET" in
+        "$HOME/$m"|"$HOME/$m"/*)
+            echo "BLOCKED: scanning cloud mount '$REAL_TARGET' is disabled." >&2
+            exit 2 ;;
+    esac
+    DU_EXCLUDES+=(--exclude="$HOME/$m")
+done
+
+echo "=== DISK ($(df -h "$REAL_TARGET" | awk 'NR==2 {print $3 " used / " $2 " total (" $5 "), " $4 " free"}')) ==="
+echo "Target: $REAL_TARGET"
+
+if [ "$MODE" = "files" ]; then
+    find "$REAL_TARGET" -xdev -type f -printf '%s\t%p\n' 2>/dev/null \
+        | sort -nr | head -n "$TOP_N" \
+        | numfmt --field=1 --to=iec --suffix=B --padding=7
+else
+    du -x -h --max-depth="$DEPTH" "${DU_EXCLUDES[@]}" "$REAL_TARGET" 2>/dev/null \
+        | sort -hr | head -n "$TOP_N"
+fi

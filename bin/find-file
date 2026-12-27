@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Fast, zero-idle-RAM file finder for offline edge agents (plocate + fd/find).
+# Forgiving CLI for compact 1B-4B LLMs; blocks full '/' live scan and cloud mounts.
+
+LIMIT=30
+DIR=""
+MAXDEPTH=""
+SIZE_FILTER=""
+RECENT_MODE=0
+DAYS_FILTER=""
+PATTERNS=()
+
+# Auto-detect fd / fdfind and plocate / locate
+FD_BIN="$(command -v fd || command -v fdfind || true)"
+LOCATE_BIN="$(command -v plocate || command -v locate || true)"
+
+# Comma-separated cloud mount folder names under $HOME to exclude (override via PI_TEK_EXCLUDE_MOUNTS)
+EXCLUDE_MOUNTS="${PI_TEK_EXCLUDE_MOUNTS:-gdrive,onedrive,dropbox}"
+
+usage() {
+    echo "Usage: find-file [-n LIMIT] [--in DIR] [--recent [N]] [--days D] [pattern]" >&2
+    echo "  Default: plocate/locate local disk (0 MB idle RAM, ~0.1s)." >&2
+    echo "  --in DIR: live search via fd/find inside DIR (for newly created files)." >&2
+    echo "  --recent [N]: list N newest modified files in DIR (sorted newest first)." >&2
+    echo "  --days D: filter files modified within last D days in DIR." >&2
+    exit 1
+}
+
+is_blocked_mount() {
+    local real_p="$1"
+    local m
+    IFS=',' read -ra MOUNTS <<< "$EXCLUDE_MOUNTS"
+    for m in "${MOUNTS[@]}"; do
+        m="${m// /}"
+        [ -z "$m" ] && continue
+        case "$real_p" in
+            "$HOME/$m"|"$HOME/$m"/*) return 0 ;;
+        esac
+    done
+    return 1
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -n|--limit|-l)
+            LIMIT="${2:-30}"; shift 2 ;;
+        --in|-in|--dir|-d)
+            DIR="${2:-}"; shift 2 ;;
+        -maxdepth|--max-depth)
+            MAXDEPTH="${2:-}"; shift 2 ;;
+        -size|--size)
+            SIZE_FILTER="${2:-}"; shift 2 ;;
+        --recent|--latest|--newest|-r)
+            RECENT_MODE=1
+            if [[ "${2:-}" =~ ^[0-9]+$ ]]; then
+                LIMIT="$2"; shift 2
+            else
+                LIMIT=10; shift
+            fi ;;
+        --days|--mtime)
+            RECENT_MODE=1
+            DAYS_FILTER="${2:-2}"; shift 2 ;;
+        -type)
+            shift 2 ;;
+        -name|-iname|--file|-f)
+            PATTERNS+=("${2:-}"); shift 2 ;;
+        -o|-or|\(|\))
+            shift ;;
+        -h|--help)
+            usage ;;
+        --)
+            shift; break ;;
+        -*)
+            shift ;;
+        *)
+            if [ -z "$DIR" ] && [ -d "$1" ] && { [ "${#PATTERNS[@]}" -gt 0 ] || [ "$RECENT_MODE" -eq 1 ] || [ $# -gt 1 ]; }; then
+                DIR="$1"
+            else
+                PATTERNS+=("$1")
+            fi
+            shift ;;
+    esac
+done
+
+CLEAN_PATS=()
+for raw_p in "${PATTERNS[@]+"${PATTERNS[@]}"}"; do
+    p="${raw_p#\*}"
+    p="${p%\*}"
+    [ -n "$p" ] && CLEAN_PATS+=("$p")
+done
+
+if [ -z "$DIR" ] && [ "${#CLEAN_PATS[@]}" -eq 1 ] && [ -d "${CLEAN_PATS[0]}" ]; then
+    DIR="${CLEAN_PATS[0]}"
+    CLEAN_PATS=()
+fi
+
+if [ -n "$DIR" ]; then
+    REAL_DIR="$(realpath -m "$DIR")"
+    if [ "$REAL_DIR" = "/" ]; then
+        echo "BLOCKED: live scan on '/' is disabled. Use: find-file \"keyword\" or pass a specific directory." >&2
+        exit 2
+    fi
+    if is_blocked_mount "$REAL_DIR"; then
+        echo "BLOCKED: scanning cloud mount '$REAL_DIR' is disabled." >&2
+        exit 2
+    fi
+    if [ ! -e "$REAL_DIR" ]; then
+        PARENT="$(dirname "$REAL_DIR")"
+        echo "ERROR: directory not found: $REAL_DIR" >&2
+        if [ -d "$PARENT" ]; then
+            SIBLINGS="$(ls -1 "$PARENT" 2>/dev/null | head -n 12 | tr '\n' ' ')"
+            echo "HINT: siblings in $PARENT: $SIBLINGS" >&2
+        fi
+        exit 1
+    fi
+    if [ "$RECENT_MODE" -eq 1 ]; then
+        FIND_ARGS=("$REAL_DIR")
+        [ -n "$MAXDEPTH" ] && FIND_ARGS+=(-maxdepth "$MAXDEPTH")
+        FIND_ARGS+=(-path '*/.git' -prune -o -type f)
+        [ -n "$DAYS_FILTER" ] && FIND_ARGS+=(-mtime "-${DAYS_FILTER}")
+        FIND_ARGS+=(-printf '%T@\t%TY-%Tm-%Td %TH:%TM\t%s\t%p\n')
+        find "${FIND_ARGS[@]}" 2>/dev/null \
+            | sort -nr \
+            | head -n "$LIMIT" \
+            | awk -F'\t' '{
+                sz=$3;
+                if (sz>=1073741824) {sz=sprintf("%.1fG", sz/1073741824)}
+                else if (sz>=1048576) {sz=sprintf("%.1fM", sz/1048576)}
+                else if (sz>=1024) {sz=sprintf("%.1fK", sz/1024)}
+                else {sz=sz "B"}
+                printf "%s  %7s  %s\n", $2, sz, $4
+              }'
+        exit 0
+    fi
+    if [ -n "$FD_BIN" ] && [ -x "$FD_BIN" ]; then
+        FD_ARGS=(--ignore-case --exclude .git --max-results "$LIMIT")
+        IFS=',' read -ra MOUNTS <<< "$EXCLUDE_MOUNTS"
+        for m in "${MOUNTS[@]}"; do
+            m="${m// /}"
+            [ -n "$m" ] && FD_ARGS+=(--exclude "$m")
+        done
+        [ -n "$MAXDEPTH" ] && FD_ARGS+=(--max-depth "$MAXDEPTH")
+        [ -n "$SIZE_FILTER" ] && FD_ARGS+=(--size "$SIZE_FILTER")
+        if [ "${#CLEAN_PATS[@]}" -eq 0 ]; then
+            "$FD_BIN" "${FD_ARGS[@]}" "." "$REAL_DIR"
+        elif [ "${#CLEAN_PATS[@]}" -eq 1 ]; then
+            "$FD_BIN" "${FD_ARGS[@]}" "${CLEAN_PATS[0]}" "$REAL_DIR"
+        else
+            REGEX="$(IFS='|'; echo "${CLEAN_PATS[*]}" | sed 's/\./\\./g')"
+            "$FD_BIN" "${FD_ARGS[@]}" "$REGEX" "$REAL_DIR"
+        fi
+    else
+        DEPTH_ARG=()
+        [ -n "$MAXDEPTH" ] && DEPTH_ARG=(-maxdepth "$MAXDEPTH")
+        PAT="${CLEAN_PATS[0]:-}"
+        find "$REAL_DIR" "${DEPTH_ARG[@]}" -iname "*${PAT}*" 2>/dev/null | head -n "$LIMIT"
+    fi
+else
+    [ "${#CLEAN_PATS[@]}" -gt 0 ] || usage
+    if [ -n "$LOCATE_BIN" ]; then
+        for pat in "${CLEAN_PATS[@]}"; do
+            "$LOCATE_BIN" -i -l "$LIMIT" -- "$pat" || true
+        done | head -n "$LIMIT"
+    else
+        # Fallback to $HOME search if plocate is not installed
+        for pat in "${CLEAN_PATS[@]}"; do
+            find "$HOME" -maxdepth 4 -iname "*${pat}*" 2>/dev/null || true
+        done | head -n "$LIMIT"
+    fi
+fi

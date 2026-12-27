@@ -1,0 +1,24 @@
+{
+  "version": "v2",
+  "system_prompt_sha256": "b28c14f6502d2297be2995105defcd4cfcf538025f8e112ba4fc3e84a2af0585",
+  "counts": {
+    "sft_train": 184,
+    "sft_eval": 34,
+    "dpo_train": 75,
+    "dpo_eval": 16,
+    "new_sft_added": 55,
+    "new_dpo_added": 33
+  },
+  "files": {
+    "sft_train.jsonl": "584e6d24dc4296c9b52f9eb335fc58d2f229c6cf6d749fe93a2ffe2b53cd3ce6",
+    "sft_eval.jsonl": "f489cc06748f83c3d0889cef6ffe973836da317e06bb40ed4b88c9625d750b1a",
+    "dpo_train.jsonl": "579f3f29dcdaae580c38718f13387bdff7faa2ecacc9884a7d7e31a40a4324e0",
+    "dpo_eval.jsonl": "5a2b5a7192fa69cd169e33beab9a0e7ad4df0a821d4268d0fa6b79a22f48f9e3"
+  },
+  "gates": {
+    "sft_overlap": 0,
+    "dpo_overlap": 0,
+    "dpo_collapsed": 0,
+    "new_benchmark_leakage": 0
+  }
+}

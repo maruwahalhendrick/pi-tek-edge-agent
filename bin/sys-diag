@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Portable 1-shot compact system, thermal, service, port, and top-RSS diagnostic for Linux."""
+
+from __future__ import annotations
+
+import glob
+import os
+import shutil
+import socket
+import subprocess
+from datetime import datetime
+
+
+def _run(cmd, timeout=3) -> str:
+    try:
+        return subprocess.check_output(cmd, stderr=subprocess.STDOUT, text=True, timeout=timeout).strip()
+    except Exception as exc:
+        return f"err:{exc}"
+
+
+def _port_open(port: int) -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.6):
+            return True
+    except OSError:
+        return False
+
+
+def main() -> int:
+    print(f"=== SYS-DIAG ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')}) ===")
+
+    # 1. RAM / Swap / ZRAM
+    meminfo = {}
+    with open("/proc/meminfo", "r", encoding="utf-8") as f:
+        for line in f:
+            k, v = line.split(":", 1)
+            meminfo[k] = int(v.strip().split()[0])  # KiB
+    tot_gb = meminfo.get("MemTotal", 0) / 1048576
+    avail_gb = meminfo.get("MemAvailable", 0) / 1048576
+    swap_tot_gb = meminfo.get("SwapTotal", 0) / 1048576
+    swap_used_gb = (meminfo.get("SwapTotal", 0) - meminfo.get("SwapFree", 0)) / 1048576
+    print(f"RAM: {avail_gb:.2f} GiB avail / {tot_gb:.2f} GiB | Swap used: {swap_used_gb:.2f} / {swap_tot_gb:.2f} GiB")
+
+    # 2. Disk
+    du_root = shutil.disk_usage("/")
+    print(
+        f"Disk (/): {du_root.free / (1024**3):.2f} GiB free / {du_root.total / (1024**3):.2f} GiB "
+        f"({(du_root.used / du_root.total)*100:.1f}% used)"
+    )
+
+    # 3. CPU load & thermal zones
+    load1, load5, _ = os.getloadavg()
+    temps = []
+    for tp in sorted(glob.glob("/sys/class/thermal/thermal_zone*/temp")):
+        try:
+            t_c = int(open(tp).read().strip()) / 1000.0
+            if 10 < t_c < 120:
+                temps.append(f"{t_c:.0f}C")
+        except Exception:
+            pass
+    print(f"CPU Load: {load1:.2f}, {load5:.2f} | Temps: {', '.join(temps[:3]) or 'n/a'}")
+    top_cpu = _run([
+        "bash", "-c",
+        "ps -eo comm,%cpu --sort=-%cpu --no-headers | head -n 3 | awk '{printf \"%s(%s%%), \", $1, $2}' | sed 's/, $//'"
+    ])
+    print(f"Top CPU: {top_cpu}")
+
+    # 4. User systemd services & ports (configurable via PI_TEK_WATCH_SERVICES / PI_TEK_WATCH_PORTS)
+    watch_svcs = [s.strip() for s in os.environ.get("PI_TEK_WATCH_SERVICES", "pi-tek-proxy.service").split(",") if s.strip()]
+    if shutil.which("systemctl") and watch_svcs:
+        svcs = []
+        for unit in watch_svcs:
+            st = _run(["systemctl", "--user", "is-active", unit])
+            svcs.append(f"{unit.replace('.service', '')}={st}")
+        print("Services:", ", ".join(svcs))
+
+    watch_ports = [p.strip() for p in os.environ.get("PI_TEK_WATCH_PORTS", "18082").split(",") if p.strip()]
+    port_strs = []
+    for item in watch_ports:
+        if ":" in item:
+            lbl, ps = item.split(":", 1)
+        else:
+            lbl, ps = f"port-{item}", item
+        try:
+            pnum = int(ps)
+            port_strs.append(f"{lbl}(:{pnum})={'UP' if _port_open(pnum) else 'DOWN'}")
+        except ValueError:
+            pass
+    if port_strs:
+        print("Ports:", ", ".join(port_strs))
+
+    # 5. Top 5 memory processes
+    ps_top = _run(["bash", "-c", "ps -eo pid,rss,comm --sort=-rss | head -n 6"])
+    print("Top RSS:\n" + ps_top)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

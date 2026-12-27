@@ -1,0 +1,17 @@
+[Unit]
+Description=pi-tek On-Demand Auto-Wake/Auto-Sleep Edge LLM Proxy (0 MB Idle Model RAM)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/pi-tek-ondemand-proxy.py
+Environment=PI_TEK_PROXY_PORT=18082
+Environment=PI_TEK_BACKEND_PORT=18083
+Environment=PI_TEK_IDLE_SEC=300
+Environment=PI_TEK_MAX_TURNS=3
+Environment=PI_TEK_MODEL=%h/models/pi-tek/LFM3-1.7B-Q4_K_M.gguf
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
