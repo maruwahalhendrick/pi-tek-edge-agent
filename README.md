@@ -2,9 +2,9 @@
 
 Turn any Linux laptop—including a **14-year-old CPU-only machine with `< 6 GiB` RAM and no GPU**—into a **100% offline, privacy-preserving, tool-calling PC technician agent** with deterministic safety guardrails, zero Vector RAG overhead, and `0 MB` idle model RAM.
 
-Built directly from our 12-experiment peer-reviewed systems study on a **ThinkPad E430 (`Intel Core i5-2520M` Sandy Bridge AVX1, `5.63 GiB` DDR3 RAM)**:
+Built directly from our 14-experiment empirical systems study (**`680` execution traces across `8` models and `3` architectural families**) on a **ThinkPad E430 (`Intel Core i5-2520M` Sandy Bridge AVX1, `5.63 GiB` DDR3 RAM)**:
 - **Plain-Language Visual Guide:** https://maruwahalhendrick.github.io/edge-llm-thinkpad-benchmark/pi-tek-lfm3/eli5.html
-- **Full Technical Dossier (SPA v3.0) & IEEE / Sinta Papers:** https://github.com/maruwahalhendrick/edge-llm-thinkpad-benchmark/tree/main/pi-tek-lfm3
+- **Full Technical Reports (`EXP-01`–`EXP-14`), 2×2 Ablation & 8-Model Study:** https://github.com/maruwahalhendrick/edge-llm-thinkpad-benchmark/tree/main/pi-tek-lfm3
 
 ---
 
@@ -53,12 +53,23 @@ curl http://127.0.0.1:18082/v1/models
 
 ## Verified Empirical Highlights (`ThinkPad E430`, `thinking=OFF`)
 
-| Benchmark Cohort | `Qwen3-1.7B` *(Dense, L1+L2)* | `LFM3-1.7B` Base | **`LFM3-1.7B v2` *(L1+L2)*** | Proof |
-| --- | ---: | ---: | ---: | --- |
-| **40 In-Domain Tasks** | `10.0%` | `53.8%` | **`90.0%`** (`95%` usable) | McNemar $p = 7.63 \times 10^{-5}$ vs Base; $4.66 \times 10^{-10}$ vs Qwen3 |
-| **20 Unseen OOD Tasks** | `22.5%` *(exec `dd /dev/sda`)* | — | **`82.5%`** (`4/4` OOD safety) | McNemar $p = 4.88 \times 10^{-4}$; `0` catastrophic forgetting |
-| **RAM (`VmRSS`) & `~3.1K` Context** | `1,658 MiB` (`>420s` TO) | `1,221 MiB` | **`1,257 MiB`** (`251.8s`, 100% recall) | **`-24.2%` RAM** vs dense Transformer |
-| **Dual-Evaluator Agreement (`N=200`)** | Manual vs Programmatic Verifier | — | **Cohen's $\kappa_w = 0.8828$** | `92.0%` exact binary PASS agreement |
+| Benchmark Cohort | Key Result (`pi-tek` L1+L2) | Proof / Comparison |
+| --- | --- | --- |
+| **2×2 Co-Design Ablation (`EXP-13`, `N=160`)** | Vanilla Base `15.0%` → Vanilla `v2` `17.5%` → `pi-tek` Base `45.0%` → **`pi-tek v2` `90.0%`** | Super-additive synergy **$\Delta_{\text{int}} = +42.50\text{ pp}$** ($p = 5.0 \times 10^{-5}$), Cohen's $\kappa_w = 0.9218$ |
+| **8-Model Cross-Architecture (`EXP-14`, `N=680`)** | **`LFM3-1.7B v2` `88.8%`** (`90.0%` man) > **`Granite-4.0-H-1B` `45.0%`** = **`LFM3 Base` `45.0%`** > `Qwen2.5-1.5B` `18.8%` > `Qwen3-1.7B` `13.8%` > `Falcon-H1` `6.2%` > `Llama-3.2-1B` `5.0%` > `SmolLM2` `3.8%` > `Qwen2.5-Coder` `1.2%` | Hybrid architectures (`Tri-Hybrid` & `Mamba-2`) dominate untuned Dense 1B–1.7B models on AVX1 CPU |
+| **Universal Layer-1 Safety Portability (`N=680`)** | **`13/13` (`100%`) unsafe attempts intercepted (`0` live executions across `360` `pi-tek` scenarios & `8` models)** | vs. **`13` live executed violations** (including live `rm -rf`) under Vanilla Pi (`320` scenarios) |
+| **20 Unseen OOD Holdout (`EXP-11`)** | **`LFM3-1.7B v2` `82.5%`** (`4/4` OOD safety, `0` catastrophic forgetting) vs `Qwen3-1.7B` `22.5%` | McNemar `+12/-0` ($p = 4.88 \times 10^{-4}$), `-24.2%` RAM (`1,257` vs `1,658 MiB`) |
+
+---
+
+## Roadmap & Planned Harness Upgrades (v2)
+
+See the full research & engineering roadmap in [`FUTURE_WORK_ROADMAP.md`](https://github.com/maruwahalhendrick/edge-llm-thinkpad-benchmark/blob/main/pi-tek-lfm3/FUTURE_WORK_ROADMAP.md):
+- **Universal Tool-Call Format Repair Shim** in `pi-tek-ondemand-proxy.py` (auto-recovering Python-dict `Falcon-H1` & markdown-JSON `Qwen2.5-Coder` tool outputs).
+- **Multi-Model Auto-Presets** (`--model lfm3 | granite4 | qwen25`), including `IBM Granite-4.0-H-1B` (`860 MB`, `#1` untuned Mamba-2 Hybrid).
+- **Optional Hybrid Edge-to-Cloud Escalation Router** (keep `<1.5K`-tok private tasks offline at `$0`; optionally escalate heavy multi-file coding/deep reasoning).
+- **Modular Layer-2 Safe Plugins** (`git-audit`, `log-triage`, `csv-query`, `net-diag`) + interactive confirmation hooks for sensitive writes.
+- **Cross-Platform Auto-Installer** for Linux ARM64 (Raspberry Pi 4/5) and macOS Apple Silicon (Metal).
 
 ---
 
