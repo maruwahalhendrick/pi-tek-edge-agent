@@ -1,5 +1,7 @@
 {
   "protocol": "maruwahal-atelier/v1",
+  "portal": "maruwahal-open-rd",
+  "publish": true,
   "slug": "pi-tek-edge-agent",
   "kind": "project",
   "shelfTier": 1,
@@ -284,6 +286,54 @@
       },
       "url": "https://maruwahalhendrick.github.io/edge-llm-thinkpad-benchmark/pi-tek-lfm3/",
       "format": "Standalone HTML"
+    }
+  ],
+  "futureWork": [
+    {
+      "title": {
+        "en": "Proxy Tool-Call Format Repair Shim",
+        "id": "Repair Shim Format Tool-Call pada Proxy"
+      },
+      "detail": {
+        "en": "Recover non-standard tool outputs emitted by off-the-shelf 1B-1.5B models (such as Falcon-H1 single-quoted Python dicts and Qwen2.5-Coder markdown JSON blocks) into valid OpenAI tool_calls inside pi-tek-ondemand-proxy.py.",
+        "id": "Memulihkan keluaran tool non-standar dari model 1B-1.5B polos (seperti Python dict kutip tunggal Falcon-H1 dan blok markdown JSON Qwen2.5-Coder) menjadi OpenAI tool_calls valid di dalam pi-tek-ondemand-proxy.py."
+      },
+      "scope": "optimization",
+      "openForContributors": true
+    },
+    {
+      "title": {
+        "en": "Multi-Model Presets & Optional Hybrid Escalation Router",
+        "id": "Preset Multi-Model & Router Eskalasi Hibrida Opsional"
+      },
+      "detail": {
+        "en": "Add install-time model presets (--model lfm3|granite4|qwen25), modular zero-RAM Layer-2 plugins (git-audit, log-triage, csv-query, net-diag), and optional user-approved cloud escalation for tasks exceeding 2,000 tokens.",
+        "id": "Menambahkan preset model saat instalasi (--model lfm3|granite4|qwen25), plugin Layer-2 ber-RAM nol (git-audit, log-triage, csv-query, net-diag), serta eskalasi cloud opsional atas izin pengguna untuk tugas di atas 2.000 token."
+      },
+      "scope": "exploratory",
+      "openForContributors": true
+    },
+    {
+      "title": {
+        "en": "Linux ARM64 & macOS Apple Silicon Hardware Support",
+        "id": "Dukungan Hardware Linux ARM64 & macOS Apple Silicon"
+      },
+      "detail": {
+        "en": "Extend physical-core topology detection and prebuilt llama.cpp fetching in install.sh to Raspberry Pi 4/5 (ARM64) and Apple Silicon (Metal).",
+        "id": "Memperluas deteksi topologi core fisik dan pengunduhan biner llama.cpp di install.sh untuk Raspberry Pi 4/5 (ARM64) dan Apple Silicon (Metal)."
+      },
+      "scope": "optimization",
+      "openForContributors": true
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Maruwahal Hendrick",
+      "github": "maruwahalhendrick",
+      "role": {
+        "en": "Author & Maintainer",
+        "id": "Pembuat & Pengelola"
+      }
     }
   ]
 }
