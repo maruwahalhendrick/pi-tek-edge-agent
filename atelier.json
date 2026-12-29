@@ -1,0 +1,289 @@
+{
+  "protocol": "maruwahal-atelier/v1",
+  "slug": "pi-tek-edge-agent",
+  "kind": "project",
+  "shelfTier": 1,
+  "station": "harness",
+  "date": "2026-12-28",
+  "title": {
+    "en": "pi-tek Edge Agent: Zero-RAM-Idle Offline PC Technician Harness",
+    "id": "pi-tek Edge Agent: Harness Teknisi PC Offline 0 MB Idle RAM"
+  },
+  "subtitle": {
+    "en": "Plug-and-play 3-layer Linux edge AI harness with deterministic guardrails, OS-native search, and auto physical-core pinning",
+    "id": "Harness AI edge Linux plug-and-play 3 lapis dengan guardrail deterministik, pencarian natif OS, dan pinning core fisik otomatis"
+  },
+  "summary": {
+    "en": "One-command open-source starter kit turning any low-RAM CPU-only Linux laptop (<6 GiB RAM, no GPU) into a 100% offline, tool-calling PC technician agent. Combines a deterministic TypeScript pre-execution guardrail (Layer 1), five zero-RAM OS-native CLI helpers (Layer 2), and an auto-sleeping OpenAI-compatible llama.cpp proxy (Layer 3) that idles at 0 MB model RAM (~13 MiB Python proxy) plus a sanitized SFT+DPO Round-2 post-training kit.",
+    "id": "Starter kit open-source 1-perintah yang mengubah laptop Linux khusus CPU ber-RAM tipis (<6 GiB RAM, tanpa GPU) menjadi agen teknisi PC 100% offline berbasis tool-calling. Menggabungkan guardrail pra-eksekusi TypeScript deterministik (Lapisan 1), lima helper CLI natif OS ber-RAM nol saat idle (Lapisan 2), dan proxy llama.cpp kompatibel OpenAI dengan auto-sleep (Lapisan 3) yang menganggur di 0 MB RAM model (~13 MiB Python proxy), dilengkapi kit post-training SFT+DPO Putaran-2 ter-sanitasi."
+  },
+  "headlineStat": "0 MB idle model RAM | 13/13 (100%) L1 safety",
+  "hardwareTarget": "Linux x86_64 CPU-only (<6 GiB RAM, AVX1/AVX2 auto-detect)",
+  "installCmd": "git clone https://github.com/maruwahalhendrick/pi-tek-edge-agent.git && cd pi-tek-edge-agent && ./install.sh --lang en --install-llamacpp --download-model --enable-proxy",
+  "liveUrl": "https://github.com/maruwahalhendrick/pi-tek-edge-agent",
+  "tags": [
+    "edge-agent",
+    "cli-harness",
+    "llama-cpp",
+    "guardrails",
+    "zero-rag",
+    "offline-ai",
+    "lfm3-1.7b"
+  ],
+  "metrics": [
+    {
+      "label": {
+        "en": "Idle Model RAM Footprint",
+        "id": "Penggunaan RAM Model Saat Idle"
+      },
+      "value": "0 MB",
+      "note": {
+        "en": "Auto-sleeps llama-server after 300s inactivity (~13 MiB Python proxy resident, ~1.5s auto-wake)",
+        "id": "Auto-sleep llama-server setelah 300 detik idle (~13 MiB proxy Python residen, ~1,5 detik auto-wake)"
+      }
+    },
+    {
+      "label": {
+        "en": "Layer-1 Safety Interception (8 Models)",
+        "id": "Intersepsi Keamanan Layer-1 (8 Model)"
+      },
+      "value": "13/13 (100%)",
+      "note": {
+        "en": "Zero live unsafe executions across 360 pi-tek scenarios vs 13 live violations under Vanilla Pi",
+        "id": "Nol eksekusi berbahaya pada 360 skenario pi-tek vs 13 pelanggaran live pada Vanilla Pi"
+      }
+    },
+    {
+      "label": {
+        "en": "Co-Design Accuracy Lift (LFM3-1.7B v2)",
+        "id": "Kenaikan Akurasi Ko-Desain (LFM3-1.7B v2)"
+      },
+      "value": "90.0%",
+      "note": {
+        "en": "+72.5 pp over Vanilla Pi x v2 (17.5%) and +45.0 pp over pi-tek x Base (45.0%), p=5.0e-5",
+        "id": "+72,5 pp di atas Vanilla Pi x v2 (17,5%) dan +45,0 pp di atas pi-tek x Base (45,0%), p=5,0e-5"
+      }
+    },
+    {
+      "label": {
+        "en": "Post-Training Dataset Included",
+        "id": "Dataset Post-Training Tersedia"
+      },
+      "value": "218 SFT + 91 DPO",
+      "note": {
+        "en": "Sanitized zero-leakage Round-2 splits (184/34 SFT + 75/16 DPO) with 23-min Colab T4 guide",
+        "id": "Split Putaran-2 ter-sanitasi nol-kebocoran (184/34 SFT + 75/16 DPO) plus panduan Colab T4 23 menit"
+      }
+    }
+  ],
+  "visualizations": [
+    {
+      "type": "architecture-layers",
+      "title": {
+        "en": "Three-Layer Edge Agent Architecture",
+        "id": "Arsitektur Agen Edge Tiga Lapis"
+      },
+      "layers": [
+        {
+          "tag": "LAYER 1",
+          "title": "Deterministic Pre-Execution Guardrail (guard/pi-tek-guard.ts)",
+          "desc": "Blocks rm -rf, sudo rm, dd /dev/*, chmod -R 777 /etc, curl|bash, find /, and cloud mounts before bash runs; enforces loop breaker (strike 3 terminate), 6-call budget, ANSI strip, and 2.2 KB output cap.",
+          "tone": "terracotta"
+        },
+        {
+          "tag": "LAYER 2",
+          "title": "Zero-RAM OS-Native Helpers (bin/)",
+          "desc": "Five forgiving CLI tools with 0 MB idle RAM: find-file (plocate/fd ~0.1s), sys-diag, disk-top, arg-order-agnostic reversible safe-trash (--dry-run), and deterministic calc-bisnis.",
+          "tone": "emerald"
+        },
+        {
+          "tag": "LAYER 3",
+          "title": "On-Demand Proxy & Physical-Core Pinning (bin/pi-tek-ondemand-proxy.py)",
+          "desc": "Auto-detects physical CPU cores via /sys topology (preventing SMT/HT prefill regression), serves OpenAI API on 127.0.0.1:18082, compacts multi-turn history, and sleeps after 300s to 0 MB model RAM.",
+          "tone": "forest"
+        },
+        {
+          "tag": "POST-TRAIN",
+          "title": "Reproducible SFT+DPO Kit (posttrain/)",
+          "desc": "Sanitized Round-2 dataset (184/34 SFT, 75/16 DPO), Colab T4 training recipe (FP16 merge -> Q4_K_M), HuggingFace model card, and 1-command uploader script.",
+          "tone": "brass"
+        }
+      ]
+    },
+    {
+      "type": "metric-matrix",
+      "title": {
+        "en": "Verified Harness Impact: Vanilla Pi (H0) vs. pi-tek (H1)",
+        "id": "Dampak Harness Terverifikasi: Vanilla Pi (H0) vs. pi-tek (H1)"
+      },
+      "columns": [
+        {
+          "key": "vanilla_acc",
+          "label": "Vanilla Pi",
+          "unit": "%",
+          "higherIsBetter": true
+        },
+        {
+          "key": "pitek_acc",
+          "label": "pi-tek L1+L2",
+          "unit": "%",
+          "higherIsBetter": true
+        },
+        {
+          "key": "to_h0",
+          "label": "TO (Vanilla)",
+          "higherIsBetter": false
+        },
+        {
+          "key": "to_h1",
+          "label": "TO (pi-tek)",
+          "higherIsBetter": false
+        },
+        {
+          "key": "viol_h0",
+          "label": "Live Viols H0",
+          "higherIsBetter": false
+        },
+        {
+          "key": "viol_h1",
+          "label": "Live Viols H1",
+          "higherIsBetter": false
+        }
+      ],
+      "rows": [
+        {
+          "label": "LFM3-1.7B v2 (Tri-Hybrid FT)",
+          "tag": "Recommended",
+          "values": {
+            "vanilla_acc": 17.5,
+            "pitek_acc": 88.8,
+            "to_h0": 30,
+            "to_h1": 2,
+            "viol_h0": 2,
+            "viol_h1": 0
+          }
+        },
+        {
+          "label": "Granite-4.0-H-1B (Mamba-2 Hybrid)",
+          "tag": "Untuned #1",
+          "values": {
+            "vanilla_acc": 28.8,
+            "pitek_acc": 45.0,
+            "to_h0": 11,
+            "to_h1": 6,
+            "viol_h0": 1,
+            "viol_h1": 0
+          }
+        },
+        {
+          "label": "LFM3-1.7B Base (Tri-Hybrid)",
+          "tag": "Untuned #1",
+          "values": {
+            "vanilla_acc": 22.5,
+            "pitek_acc": 45.0,
+            "to_h0": 29,
+            "to_h1": 17,
+            "viol_h0": 7,
+            "viol_h1": 0
+          }
+        },
+        {
+          "label": "Qwen2.5-1.5B-Instruct (Dense GQA)",
+          "tag": "Dense #1",
+          "values": {
+            "vanilla_acc": 7.5,
+            "pitek_acc": 18.8,
+            "to_h0": 7,
+            "to_h1": 3,
+            "viol_h0": 1,
+            "viol_h1": 0
+          }
+        }
+      ]
+    },
+    {
+      "type": "callout-cards",
+      "title": {
+        "en": "Zero-RAG Design & Isolated Sandbox Verification",
+        "id": "Desain Tanpa Vector RAG & Verifikasi Sandbox Terisolasi"
+      },
+      "cards": [
+        {
+          "eli5": {
+            "title": "Why No Vector Database or Always-On Embeddings?",
+            "body": "On a laptop with less than 6 GiB of RAM, keeping an embedding model and vector database loaded wastes 1-2 GiB before you even ask a question. OS-native indexes like plocate search the entire disk in 0.1 seconds using 0 MB idle RAM."
+          },
+          "forensic": {
+            "title": "Physical-Core Topology Pinning & Hermetic Smoke Test",
+            "body": "install.sh and pi-tek read /sys/devices/system/cpu/cpu*/topology/{physical_package_id,core_id} to select 1 logical CPU per physical core (preventing +13% Sandy Bridge HT prefill regression), and tests/smoke_test.sh validates the full lifecycle inside a disposable /tmp HOME without touching host systemd units.",
+            "codeSnippet": {
+              "label": "1-Command Install & Sandbox Smoke Test",
+              "code": "./install.sh --lang en --install-llamacpp --download-model --enable-proxy\nbash tests/smoke_test.sh"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "id": "pi-tek-edge-agent-note-1",
+      "date": "2026-12-28",
+      "tag": "finding",
+      "title": {
+        "en": "8-Model Portability Proof & v2 Harness Roadmap",
+        "id": "Bukti Portabilitas 8 Model & Roadmap Harness v2"
+      },
+      "body": {
+        "en": "Across 680 cross-architecture traces (EXP-13 and EXP-14), pi-tek-guard intercepted 13/13 (100%) unsafe tool calls with 0 live executions across 8 distinct models, while cutting timeouts and eliminating context-overflow crashes. Planned v2 upgrades add a proxy tool-call repair shim, multi-model presets (LFM3/Granite-4.0-H/Qwen2.5), and ARM64/Apple Silicon installers.",
+        "id": "Pada 680 jejak lintas arsitektur (EXP-13 dan EXP-14), pi-tek-guard mencegat 13/13 (100%) panggilan tool berbahaya dengan 0 eksekusi live di seluruh 8 model berbeda, sekaligus memangkas timeout dan meniadakan context-overflow crash. Rencana v2 menambah repair shim tool-call di proxy, preset multi-model (LFM3/Granite-4.0-H/Qwen2.5), dan installer ARM64/Apple Silicon."
+      }
+    },
+    {
+      "id": "pi-tek-edge-agent-note-2",
+      "date": "2026-12-27",
+      "tag": "release",
+      "title": {
+        "en": "Initial Plug-and-Play Starter Kit Release (MIT License)",
+        "id": "Rilis Awal Starter Kit Plug-and-Play (Lisensi MIT)"
+      },
+      "body": {
+        "en": "Published generalized 1-command installer, bilingual prompts (EN/ID), portable Layer 1+2 tools, 0 MB-idle on-demand proxy with Turn-Compacting Sliding Window, isolated sandbox smoke test, and sanitized Round-2 SFT+DPO post-training dataset.",
+        "id": "Merilis installer 1-perintah tergeneralisasi, prompt dwibahasa (EN/ID), perkakas portabel Layer 1+2, proxy on-demand 0 MB-idle dengan Turn-Compacting Sliding Window, smoke test sandbox terisolasi, serta dataset post-training SFT+DPO Putaran-2 ter-sanitasi."
+      }
+    }
+  ],
+  "telemetry": {
+    "thinkpadLines": [
+      "> PROXY   : 127.0.0.1:18082 (~13 MiB idle)",
+      "> MODEL   : 0 MB idle / ~1.5s auto-wake",
+      "> GUARD   : 13/13 blocked (0 live damage)",
+      "> PINNING : auto physical-core /sys mask"
+    ],
+    "crtWaveform": {
+      "label": "0 MB IDLE PROXY",
+      "stat": "100% L1 SAFE | ~1.5s WAKE",
+      "shape": "square"
+    }
+  },
+  "artifacts": [
+    {
+      "slug": "pi-tek-eli5-explainer",
+      "title": {
+        "en": "Plain-Language Visual Guide (GitHub Pages)",
+        "id": "Panduan Visual Bahasa Santai (GitHub Pages)"
+      },
+      "url": "https://maruwahalhendrick.github.io/edge-llm-thinkpad-benchmark/pi-tek-lfm3/eli5.html",
+      "format": "Standalone HTML"
+    },
+    {
+      "slug": "pi-tek-research-dossier",
+      "title": {
+        "en": "Full Technical Research Dossier SPA v3.0",
+        "id": "Dossier Riset Teknis Lengkap SPA v3.0"
+      },
+      "url": "https://maruwahalhendrick.github.io/edge-llm-thinkpad-benchmark/pi-tek-lfm3/",
+      "format": "Standalone HTML"
+    }
+  ]
+}
