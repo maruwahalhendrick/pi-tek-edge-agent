@@ -288,6 +288,21 @@
       "format": "Standalone HTML"
     }
   ],
+  "notebooks": [
+    {
+      "title": {
+        "en": "Single-T4 SFT+DPO Fine-Tuning & Q4_K_M GGUF Pipeline",
+        "id": "Pipeline Fine-Tuning SFT+DPO & Konversi GGUF Q4_K_M di T4"
+      },
+      "description": {
+        "en": "Hardware-agnostic Google Colab T4 notebook (~23 min) with preflight overlap gate, assistant-only SFT LoRA, DPO LoRA, FP16 merge, Q4_K_M GGUF quantization, and sanity probe. Supports LFM3-1.7B, Granite-4.0-H-1B, and Qwen2.5-1.5B.",
+        "id": "Notebook Google Colab T4 agnostik-hardware (~23 menit) dengan preflight gate, SFT LoRA assistant-only, DPO LoRA, merge FP16, kuantisasi GGUF Q4_K_M, dan probe verifikasi. Mendukung LFM3-1.7B, Granite-4.0-H-1B, dan Qwen2.5-1.5B."
+      },
+      "path": "posttrain/train_pi_tek_colab_t4.ipynb",
+      "runtime": "colab",
+      "gpu": "T4 16GB"
+    }
+  ],
   "futureWork": [
     {
       "title": {

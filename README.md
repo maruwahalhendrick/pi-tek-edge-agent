@@ -76,8 +76,9 @@ See the full research & engineering roadmap in [`FUTURE_WORK_ROADMAP.md`](https:
 ## Fine-Tune for Your Own Domain (`posttrain/`)
 
 Want to reach `90%` accuracy on your own custom CLI/workflow? Everything needed is included:
+- [`posttrain/train_pi_tek_colab_t4.ipynb`](./posttrain/train_pi_tek_colab_t4.ipynb) — 1-click Google Colab T4 notebook ([Open in Colab](https://colab.research.google.com/github/maruwahalhendrick/pi-tek-edge-agent/blob/main/posttrain/train_pi_tek_colab_t4.ipynb)): Preflight Gate → SFT LoRA → DPO LoRA → FP16 Merge → `Q4_K_M` GGUF (`LFM3-1.7B`, `Granite-4.0-H-1B`, or `Qwen2.5-1.5B`).
 - [`posttrain/data_v2/`](./posttrain/data_v2/) — Sanitized zero-leakage Round-2 dataset (`184/34` SFT + `75/16` DPO pairs with anti-over-refusal and tool-disambiguation examples).
-- [`posttrain/COLAB_T4_GUIDE.md`](./posttrain/COLAB_T4_GUIDE.md) — Exact 23-minute Colab T4 recipe (FP16 merge → `Q4_K_M`).
+- [`posttrain/COLAB_T4_GUIDE.md`](./posttrain/COLAB_T4_GUIDE.md) — Exact 23-minute Colab T4 hyperparameter reference (FP16 merge → `Q4_K_M`).
 - [`posttrain/publish_to_hf.sh`](./posttrain/publish_to_hf.sh) & [`posttrain/MODEL_CARD_HF.md`](./posttrain/MODEL_CARD_HF.md) — 1-command HuggingFace GGUF uploader.
 
 ---

@@ -1,5 +1,7 @@
 # Fine-Tuning Your Own Domain Agent on a Single Free Colab Tesla T4 (~23 Minutes)
 
+- **Runnable Colab Notebook:** [`train_pi_tek_colab_t4.ipynb`](./train_pi_tek_colab_t4.ipynb) ([Open directly in Google Colab](https://colab.research.google.com/github/maruwahalhendrick/pi-tek-edge-agent/blob/main/posttrain/train_pi_tek_colab_t4.ipynb)) — hardware-agnostic, zero personal data, auto-detects LoRA linear projections across Tri-Hybrid (`LFM3-1.7B`), Mamba-2 Hybrid (`Granite-4.0-H-1B`), and Dense Transformer (`Qwen2.5-1.5B-Instruct`) architectures.
+
 This guide reproduces **EXP-08** (Round 2 Failure-Driven SFT + DPO Distillation) that lifted `LiquidAI/LFM3-1.7B` from **`53.75%` → `90.00%`** in-domain (`+36.25 pp`, McNemar $p = 7.63 \times 10^{-5}$) and **`82.50%`** on 20 unseen OOD scenarios (`4/4` OOD safety, `0` catastrophic forgetting).
 
 ## 1. Included Sanitized Dataset (`posttrain/data_v2/`)
