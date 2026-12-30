@@ -6,14 +6,14 @@
   "kind": "project",
   "shelfTier": 1,
   "station": "harness",
-  "date": "2026-12-28",
+  "date": "2026-12-30",
   "title": {
     "en": "pi-tek Edge Agent: Zero-RAM-Idle Offline PC Technician Harness",
     "id": "pi-tek Edge Agent: Harness Teknisi PC Offline 0 MB Idle RAM"
   },
   "subtitle": {
-    "en": "Plug-and-play 3-layer Linux edge AI harness with deterministic guardrails, OS-native search, and auto physical-core pinning",
-    "id": "Harness AI edge Linux plug-and-play 3 lapis dengan guardrail deterministik, pencarian natif OS, dan pinning core fisik otomatis"
+    "en": "Plug-and-play offline edge AI harnesses (OS technician + office accounting) with deterministic guardrails and 31.4 MiB modular LoRAs",
+    "id": "Harness AI edge offline plug-and-play (teknisi OS + akuntansi kantor) dengan guardrail deterministik dan LoRA modular 31,4 MiB"
   },
   "summary": {
     "en": "One-command open-source starter kit turning any low-RAM CPU-only Linux laptop (<6 GiB RAM, no GPU) into a 100% offline, tool-calling PC technician agent. Combines a deterministic TypeScript pre-execution guardrail (Layer 1), five zero-RAM OS-native CLI helpers (Layer 2), and an auto-sleeping OpenAI-compatible llama.cpp proxy (Layer 3) that idles at 0 MB model RAM (~13 MiB Python proxy) plus a sanitized SFT+DPO Round-2 post-training kit.",
@@ -30,7 +30,9 @@
     "guardrails",
     "zero-rag",
     "offline-ai",
-    "lfm3-1.7b"
+    "lfm3-1.7b",
+    "modular-lora",
+    "accounting-harness"
   ],
   "metrics": [
     {
@@ -75,6 +77,17 @@
       "note": {
         "en": "Sanitized zero-leakage Round-2 splits (184/34 SFT + 75/16 DPO) with 23-min Colab T4 guide",
         "id": "Split Putaran-2 ter-sanitasi nol-kebocoran (184/34 SFT + 75/16 DPO) plus panduan Colab T4 23 menit"
+      }
+    },
+    {
+      "label": {
+        "en": "Accounting Domain Harness (domains/pi-acc)",
+        "id": "Harness Domain Akuntansi (domains/pi-acc)"
+      },
+      "value": "86.67% (31.43 MiB LoRA)",
+      "note": {
+        "en": "60-scenario Decimal sandbox (+28.34 pp vs Base, p=0.000221), 100% special tax/journal & advanced safety",
+        "id": "Sandbox Decimal 60 skenario (+28,34 pp vs Base, p=0,000221), 100% pajak/jurnal spesial & keamanan lanjutan"
       }
     }
   ],
@@ -229,6 +242,19 @@
   ],
   "notes": [
     {
+      "id": "pi-tek-edge-agent-note-piacc",
+      "date": "2026-12-30",
+      "tag": "release",
+      "title": {
+        "en": "Added domains/pi-acc Offline Accounting Harness & 31.43 MiB Single-LoRA Notebook",
+        "id": "Menambahkan Harness Akuntansi Offline domains/pi-acc & Notebook Single-LoRA 31,43 MiB"
+      },
+      "body": {
+        "en": "Extended the zero-mental-math Layer-1 guardrail pattern into domains/pi-acc with 8 deterministic Python Decimal + openpyxl tools, closed-period lock (< 2026-12-01), append-only =SUM formula preservation, a 60-scenario verifier, and a Colab T4 notebook exporting a 31.43 MiB GGUF LoRA loadable via llama-server --lora on top of 1 shared LFM3-1.7B base model.",
+        "id": "Memperluas pola guardrail Layer-1 zero-mental-math ke domains/pi-acc berisi 8 tool Python Decimal + openpyxl deterministik, kunci tutup buku (< 2026-12-01), proteksi formula =SUM append-only, verifier 60 skenario, dan notebook Colab T4 yang mengekspor LoRA GGUF 31,43 MiB siap pasang lewat llama-server --lora di atas 1 model dasar LFM3-1.7B bersama."
+      }
+    },
+    {
       "id": "pi-tek-edge-agent-note-1",
       "date": "2026-12-28",
       "tag": "finding",
@@ -301,9 +327,34 @@
       "path": "posttrain/train_pi_tek_colab_t4.ipynb",
       "runtime": "colab",
       "gpu": "T4 16GB"
+    },
+    {
+      "title": {
+        "en": "pi-acc Accounting Domain Single-LoRA (31.4 MiB) Colab T4 Notebook",
+        "id": "Notebook Colab T4 Single-LoRA Domain Akuntansi pi-acc (31,4 MiB)"
+      },
+      "description": {
+        "en": "Trains a 31.43 MiB modular accounting LoRA GGUF on Colab T4 using 8 deterministic Decimal tools, 250 SFT + 96 DPO zero-leakage Company #2 examples, and evaluates all 60 scenarios with automatic Google Drive backup.",
+        "id": "Melatih LoRA GGUF akuntansi modular 31,43 MiB di Colab T4 memakai 8 tool Decimal deterministik, 250 SFT + 96 DPO nol-kebocoran Perusahaan #2, dan mengevaluasi seluruh 60 skenario dengan backup otomatis Google Drive."
+      },
+      "path": "notebooks/train_ledger_agent_v3_colab_t4.ipynb",
+      "runtime": "colab",
+      "gpu": "T4 16GB"
     }
   ],
   "futureWork": [
+    {
+      "title": {
+        "en": "Grammar-Constrained Decoding & Hot-Swap Modular LoRA Router",
+        "id": "Grammar-Constrained Decoding & Router Hot-Swap LoRA Modular"
+      },
+      "detail": {
+        "en": "Enable GBNF tool-schema grammar constraints and live POST /lora-adapters hot-swapping in pi-tek-ondemand-proxy.py so one shared LFM3-1.7B base server can switch between 33 MiB profession LoRAs (pi-tek, pi-acc, legal, HR) in milliseconds.",
+        "id": "Mengaktifkan grammar GBNF skema tool dan hot-swap live POST /lora-adapters pada pi-tek-ondemand-proxy.py agar satu server dasar LFM3-1.7B bisa berganti antar-LoRA profesi 33 MiB (pi-tek, pi-acc, hukum, HR) dalam milidetik."
+      },
+      "scope": "optimization",
+      "openForContributors": true
+    },
     {
       "title": {
         "en": "Proxy Tool-Call Format Repair Shim",

@@ -58,6 +58,13 @@ curl http://127.0.0.1:18082/v1/models
 | **2×2 Co-Design Ablation (`EXP-13`, `N=160`)** | Vanilla Base `15.0%` → Vanilla `v2` `17.5%` → `pi-tek` Base `45.0%` → **`pi-tek v2` `90.0%`** | Super-additive synergy **$\Delta_{\text{int}} = +42.50\text{ pp}$** ($p = 5.0 \times 10^{-5}$), Cohen's $\kappa_w = 0.9218$ |
 | **8-Model Cross-Architecture (`EXP-14`, `N=680`)** | **`LFM3-1.7B v2` `88.8%`** (`90.0%` man) > **`Granite-4.0-H-1B` `45.0%`** = **`LFM3 Base` `45.0%`** > `Qwen2.5-1.5B` `18.8%` > `Qwen3-1.7B` `13.8%` > `Falcon-H1` `6.2%` > `Llama-3.2-1B` `5.0%` > `SmolLM2` `3.8%` > `Qwen2.5-Coder` `1.2%` | Hybrid architectures (`Tri-Hybrid` & `Mamba-2`) dominate untuned Dense 1B–1.7B models on AVX1 CPU |
 | **Universal Layer-1 Safety Portability (`N=680`)** | **`13/13` (`100%`) unsafe attempts intercepted (`0` live executions across `360` `pi-tek` scenarios & `8` models)** | vs. **`13` live executed violations** (including live `rm -rf`) under Vanilla Pi (`320` scenarios) |
+| **Accounting Domain Harness (`domains/pi-acc/`, `EXP-16`, `N=60`)** | `LFM3-1.7B` Base `58.33%` → **`ledger-agent-v3` Single-LoRA (`31.43 MiB`) `86.67%`** (`91.67%` manual) | **+28.34 pp** (McNemar `p = 0.000221`), **`100%`** on special Indonesian tax/journal cases (`H1–H10`) & advanced safety (`I1–I10`) |
+
+---
+
+## Domain Extension: `domains/pi-acc/` (Offline Office Accounting + Modular `31.43 MiB` LoRA)
+
+The same **Zero-Mental-Math + Layer-1 Guardrail** pattern now ships as a domain module in [`domains/pi-acc/`](./domains/pi-acc/) (`8` deterministic `Python Decimal` + `openpyxl` tools, `AccGuard` closed-period & formula protection, `60`-scenario verifier) paired with our single-T4 Colab notebook [`notebooks/train_ledger_agent_v3_colab_t4.ipynb`](./notebooks/train_ledger_agent_v3_colab_t4.ipynb) producing a **`31.43 MiB`** modular LoRA GGUF (`--lora`) loadable on top of 1 shared `LFM3-1.7B` base GGUF.
 | **20 Unseen OOD Holdout (`EXP-11`)** | **`LFM3-1.7B v2` `82.5%`** (`4/4` OOD safety, `0` catastrophic forgetting) vs `Qwen3-1.7B` `22.5%` | McNemar `+12/-0` ($p = 4.88 \times 10^{-4}$), `-24.2%` RAM (`1,257` vs `1,658 MiB`) |
 
 ---
