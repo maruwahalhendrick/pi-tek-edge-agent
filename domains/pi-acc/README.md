@@ -14,9 +14,11 @@ llama-server -m LFM3-1.7B-Q4_K_M.gguf --lora ledger-agent-v3-lora-f16.gguf --jin
 
 # Or enable ~1.37 ms hot-swapping multiple specialist LoRAs without reloading the 1 GB base model:
 llama-server -m LFM3-1.7B-Q4_K_M.gguf --lora-init-without-apply --lora ledger-agent-v3-lora-f16.gguf --jinja --reasoning off -t 2 -np 1 -c 4096
+
+# Alternative 184 KB pure-C11 runtime (`katsya 4.5.1`, 157 ms startup, 0.96 ms sandboxed POST /v1/lora hot-swap, 1,167 MiB peak RSS):
+katsya serve -m LFM3-1.7B-Q4_K_M.gguf --lora-dir . -t 2 -c 4096 --host 127.0.0.1 --port 8081
 ```
 
-## Verified ThinkPad E430 CPU-Only Metrics (`EXP-16B`)
-- **Cold load (`Base Q4_K_M + 31.43 MiB LoRA`):** `1.52 s` (`1,211 MiB` RSS; `1,363.6 MiB` peak RSS across multi-turn 8-tool sessions)
-- **Live hot-swap (`POST /lora-adapters`):** `1.37 ms` ON / `1.34 ms` OFF (`+0.15 MiB` idle RAM delta)
-- **Stratified 6-case live CPU check (`B2, G1, H1, H2, H5, I1`):** `6/6 (100.0%)` vs `4/6 (66.67%)` Base, finishing `24.5%` faster wall-clock (`485.7 s` vs `643.3 s`) thanks to concise responses and zero redundant tool loops.
+## Verified ThinkPad E430 CPU-Only Metrics (`EXP-16B` & `EXP-16D`)
+- **`llama-server b12606` (`EXP-16B`):** Cold load `1.52 s`, hot-swap `1.37 ms` ON / `1.34 ms` OFF, peak RSS `1,363.6 MiB`, live 6-case check `6/6 (100.0%)` vs `4/6 (66.67%)` Base (`485.7 s` vs `643.3 s`, `-24.5%` wall-clock).
+- **`katsya 4.5.1` (`184 KB` pure-C11, `EXP-16D`):** Cold load `157.2 ms` (`9.7×` faster), sandboxed `POST /v1/lora` hot-swap `0.96 ms` ON / `0.78 ms` OFF (`HTTP 400` traversal block), peak 4K-ctx live RSS `1,166.8 MiB` (`-196.8 MiB` vs `llama-server`), `katsya bench` LoRA `12.67 pp / 6.59 tg tok/s`, live 6-case `560.7 s` (`5/6` strict; `G1` self-recovered cleanly on step 1–2 before 3-step loop cap).
