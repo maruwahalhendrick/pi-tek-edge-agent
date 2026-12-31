@@ -6,7 +6,7 @@
   "kind": "project",
   "shelfTier": 1,
   "station": "harness",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "title": {
     "en": "pi-tek Edge Agent: Zero-RAM-Idle Offline PC Technician Harness",
     "id": "pi-tek Edge Agent: Harness Teknisi PC Offline 0 MB Idle RAM"
@@ -84,10 +84,10 @@
         "en": "Accounting Domain Harness (domains/pi-acc)",
         "id": "Harness Domain Akuntansi (domains/pi-acc)"
       },
-      "value": "86.67% (31.43 MiB LoRA)",
+      "value": "86.67% | 1.37 ms swap",
       "note": {
-        "en": "60-scenario Decimal sandbox (+28.34 pp vs Base, p=0.000221), 100% special tax/journal & advanced safety",
-        "id": "Sandbox Decimal 60 skenario (+28,34 pp vs Base, p=0,000221), 100% pajak/jurnal spesial & keamanan lanjutan"
+        "en": "60-case Decimal sandbox (+28.34 pp vs Base, p=0.000221); verified live on ThinkPad CPU (6/6 pass, 1,363.6 MiB peak RSS)",
+        "id": "Sandbox Decimal 60 kasus (+28,34 pp vs Base, p=0,000221); terverifikasi live di CPU ThinkPad (6/6 lulus, 1.363,6 MiB peak RSS)"
       }
     }
   ],
@@ -243,15 +243,15 @@
   "notes": [
     {
       "id": "pi-tek-edge-agent-note-piacc",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "tag": "release",
       "title": {
-        "en": "Added domains/pi-acc Offline Accounting Harness & 31.43 MiB Single-LoRA Notebook",
-        "id": "Menambahkan Harness Akuntansi Offline domains/pi-acc & Notebook Single-LoRA 31,43 MiB"
+        "en": "domains/pi-acc Accounting Harness Verified Live on ThinkPad E430 (1.37 ms LoRA Hot-Swap)",
+        "id": "Harness Akuntansi domains/pi-acc Terverifikasi Live di ThinkPad E430 (Hot-Swap LoRA 1,37 ms)"
       },
       "body": {
-        "en": "Extended the zero-mental-math Layer-1 guardrail pattern into domains/pi-acc with 8 deterministic Python Decimal + openpyxl tools, closed-period lock (< 2026-12-01), append-only =SUM formula preservation, a 60-scenario verifier, and a Colab T4 notebook exporting a 31.43 MiB GGUF LoRA loadable via llama-server --lora on top of 1 shared LFM3-1.7B base model.",
-        "id": "Memperluas pola guardrail Layer-1 zero-mental-math ke domains/pi-acc berisi 8 tool Python Decimal + openpyxl deterministik, kunci tutup buku (< 2026-12-01), proteksi formula =SUM append-only, verifier 60 skenario, dan notebook Colab T4 yang mengekspor LoRA GGUF 31,43 MiB siap pasang lewat llama-server --lora di atas 1 model dasar LFM3-1.7B bersama."
+        "en": "Extended Layer-1 zero-mental-math guardrails into domains/pi-acc (8 Decimal tools, closed-period lock, =SUM protection, 60-case verifier) and verified the 31.43 MiB GGUF LoRA live on ThinkPad E430 CPU: 1.52s cold load, 1.37 ms POST /lora-adapters hot-swap, 1,363.6 MiB peak RSS, 6/6 (100%) live CPU pass vs 4/6 Base, and -24.5% faster wall-clock completion.",
+        "id": "Memperluas guardrail Layer-1 zero-mental-math ke domains/pi-acc (8 tool Decimal, kunci tutup buku, proteksi =SUM, verifier 60 kasus) dan memverifikasi LoRA GGUF 31,43 MiB langsung di CPU ThinkPad E430: cold load 1,52 detik, hot-swap POST /lora-adapters 1,37 ms, peak RSS 1.363,6 MiB, 6/6 (100%) lulus CPU live vs 4/6 Base, dan -24,5% lebih cepat secara wall-clock."
       }
     },
     {

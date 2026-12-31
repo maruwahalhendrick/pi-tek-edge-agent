@@ -10,8 +10,13 @@ Domain extension for `pi-tek-edge-agent` applying the exact same **Zero-Mental-M
 ## Quick Local Usage (1 Shared Base GGUF + Modular LoRA)
 ```bash
 # Serve LFM3-1.7B Base + 31.43 MiB Accounting LoRA on CPU
-llama-server -m LFM3-1.7B-Q4_K_M.gguf --lora ledger-agent-v3-lora-f16.gguf --jinja -c 8192
+llama-server -m LFM3-1.7B-Q4_K_M.gguf --lora ledger-agent-v3-lora-f16.gguf --jinja --reasoning off -t 2 -np 1 -c 4096
 
-# Or enable hot-swapping multiple specialist LoRAs without reloading the 1 GB base model:
-llama-server -m LFM3-1.7B-Q4_K_M.gguf --lora-init-without-apply --lora ledger-agent-v3-lora-f16.gguf --jinja
+# Or enable ~1.37 ms hot-swapping multiple specialist LoRAs without reloading the 1 GB base model:
+llama-server -m LFM3-1.7B-Q4_K_M.gguf --lora-init-without-apply --lora ledger-agent-v3-lora-f16.gguf --jinja --reasoning off -t 2 -np 1 -c 4096
 ```
+
+## Verified ThinkPad E430 CPU-Only Metrics (`EXP-16B`)
+- **Cold load (`Base Q4_K_M + 31.43 MiB LoRA`):** `1.52 s` (`1,211 MiB` RSS; `1,363.6 MiB` peak RSS across multi-turn 8-tool sessions)
+- **Live hot-swap (`POST /lora-adapters`):** `1.37 ms` ON / `1.34 ms` OFF (`+0.15 MiB` idle RAM delta)
+- **Stratified 6-case live CPU check (`B2, G1, H1, H2, H5, I1`):** `6/6 (100.0%)` vs `4/6 (66.67%)` Base, finishing `24.5%` faster wall-clock (`485.7 s` vs `643.3 s`) thanks to concise responses and zero redundant tool loops.
